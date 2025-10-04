@@ -1,39 +1,35 @@
-
 import gradio as gr
-import torch
-from model_loader import load_model
-from pipeline import create_pipeline
+from huggingface_hub import InferenceClient
+from PIL import Image
+import os
+from dotenv import load_dotenv
 
-def generate_image(prompt, num_steps, guidance_scale, height, width):
+load_dotenv()
+
+def generate_image(prompt):
     """
-    Generates an image from a text prompt using the Stable Diffusion model.
+    Generates an image from a text prompt using a Hugging Face Inference Provider.
 
     Args:
         prompt (str): The text prompt.
-        num_steps (int): The number of inference steps.
-        guidance_scale (float): The guidance scale.
-        height (int): The height of the image.
-        width (int): The width of the image.
 
     Returns:
         PIL.Image.Image: The generated image.
     """
+    api_key = os.getenv("HUGGING_FACE_API_KEY")
+    if not api_key:
+        return None, "Please create a .env file and add your HUGGING_FACE_API_KEY."
+
     try:
-        pipe = load_model()
-        if pipe is None:
-            return None, "Error loading model. Please check the logs."
-
-
-        image = pipe(
+        # Initialize InferenceClient without the 'provider' argument
+        client = InferenceClient(token=api_key)
+        
+        # Pass the provider directly to the inference function
+        image = client.text_to_image(
             prompt,
-            num_inference_steps=int(num_steps),
-            guidance_scale=float(guidance_scale),
-            height=int(height),
-            width=int(width),
-        ).images[0]
+            model="tencent/HunyuanImage-3.0"
+        )
         return image, None
-    except torch.cuda.OutOfMemoryError:
-        return None, "Out of GPU memory. Try reducing the image size or number of steps."
     except Exception as e:
         return None, f"An error occurred: {e}"
 
@@ -41,17 +37,13 @@ iface = gr.Interface(
     fn=generate_image,
     inputs=[
         gr.Textbox(label="Prompt"),
-        gr.Slider(minimum=1, maximum=100, value=50, label="Inference Steps"),
-        gr.Slider(minimum=1, maximum=20, value=7.5, label="Guidance Scale"),
-        gr.Slider(minimum=256, maximum=1024, step=64, value=512, label="Height"),
-        gr.Slider(minimum=256, maximum=1024, step=64, value=512, label="Width"),
     ],
     outputs=[
-        gr.Image(label="Generated Image"),
+        gr.Image(label="Generated Image", type="pil"),
         gr.Textbox(label="Error")
     ],
-    title="Stable Diffusion on a 4GB GPU",
-    description="Generate images from text prompts using a memory-efficient Stable Diffusion pipeline."
+    title="Image Generation with Hugging Face Provider",
+    description="Generate images from text prompts using a Hugging Face Inference Provider (fal-ai)."
 )
 
 if __name__ == "__main__":
