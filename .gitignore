@@ -1,0 +1,11 @@
+/2d-generation/bin
+/2d-generation/include
+/2d-generation/lib
+/2d-generation/lib64
+/TripoSR/bin
+/TripoSR/include
+/TripoSR/lib
+/TripoSR/lib64
+__pycache__
+*.cfg
+.env
